@@ -2,3 +2,4 @@ node_modules
 static/app/dev
 .DS_Store
 .env
+.install-link.txt
