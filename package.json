@@ -1,0 +1,23 @@
+{
+  "name": "evident",
+  "version": "1.0.0",
+  "description": "Audit-ready releases for regulated teams, built on Atlassian Forge and Rovo",
+  "scripts": {
+    "test": "node --test test/engine.test.js",
+    "build": "node build.mjs",
+    "deploy": "node build.mjs && ./forge deploy"
+  },
+  "author": "Swapnajit Patra",
+  "license": "Apache-2.0",
+  "devDependencies": {
+    "@forge/cli": "^16.0.0",
+    "esbuild": "^0.28.2",
+    "node": "^24.22.3"
+  },
+  "dependencies": {
+    "@forge/api": "^8.5.1",
+    "@forge/bridge": "^7.4.0",
+    "@forge/resolver": "^2.0.2"
+  },
+  "type": "module"
+}

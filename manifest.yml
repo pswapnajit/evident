@@ -1,0 +1,140 @@
+app:
+  id: ari:cloud:ecosystem::app/REPLACED-BY-FORGE-REGISTER
+  runtime:
+    name: nodejs24.x
+    architecture: arm64
+    memoryMB: 256
+  rovo:
+    tag: evident
+    description: Audit-ready releases for regulated teams. Traces requirements, tests and risks in Jira.
+    keywords:
+      - traceability
+      - compliance
+      - verification
+
+modules:
+  jira:projectPage:
+    - key: evident-project
+      resource: main
+      resolver:
+        function: resolver
+      title: Evident
+      layout: blank
+      icon: resource:main;icon.svg
+
+  jira:issuePanel:
+    - key: evident-issue
+      resource: main
+      resolver:
+        function: resolver
+      title: Evident trace
+      icon: resource:main;icon.svg
+
+  rovo:agent:
+    - key: evident-auditor
+      name: Evident Auditor
+      description: Tells you whether a release is audit-ready and exactly what evidence is missing.
+      icon: resource:main;icon.svg
+      prompt: resource:agent;prompt.md
+      conversationStarters:
+        - Is this release audit-ready?
+        - Which requirements are not verified yet?
+        - Which risks have no verified control?
+        - Trace this issue for me
+      actions:
+        - release-readiness
+        - find-gaps
+        - trace-issue
+
+  action:
+    - key: release-readiness
+      name: Check release readiness
+      function: releaseReadiness
+      actionVerb: GET
+      description: >
+        Assess whether a Jira release (fix version) is audit-ready. Returns a readiness score, a verdict,
+        totals, blocking findings and review notes for every requirement, test, risk and defect in the release.
+        Use it when the user asks if a release, version or project is ready, compliant, verified or audit-ready.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key, for example DW. Use the current project if the user is in one.
+        release:
+          title: Release
+          type: string
+          required: false
+          description: The fix version name, for example "Dosewise 2.4". Leave empty for the next unreleased version.
+
+    - key: find-gaps
+      name: Find evidence gaps
+      function: findGaps
+      actionVerb: GET
+      description: >
+        List the evidence gaps in a release: requirements without a test, failing or unrun tests, requirements
+        changed after verification, self-verified work, open defects, and risks without a verified control.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The Jira project key.
+        release:
+          title: Release
+          type: string
+          required: false
+          description: The fix version name. Leave empty for the next unreleased version.
+        findingType:
+          title: Finding type
+          type: string
+          required: false
+          description: Optional filter, for example "stale", "verification", "defect", "risk" or "independent".
+
+    - key: trace-issue
+      name: Trace an issue
+      function: traceIssue
+      actionVerb: GET
+      description: >
+        Show the trace chain for one Jira issue: the requirements, tests, risks and defects linked to it,
+        whether it is verified, and any findings that involve it.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The Jira issue key, for example DW-5. Use the current issue if the user is viewing one.
+
+  rovo:mcp:
+    - key: evident-mcp
+      name: Evident
+      tools:
+        - release-readiness
+        - find-gaps
+        - trace-issue
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: releaseReadiness
+      handler: index.releaseReadiness
+    - key: findGaps
+      handler: index.findGaps
+    - key: traceIssue
+      handler: index.traceIssue
+
+resources:
+  - key: main
+    path: static/app/dist
+  - key: agent
+    path: agent
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - manage:jira-project
+    - read:space:confluence
+    - read:page:confluence
+    - write:page:confluence

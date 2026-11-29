@@ -1,0 +1,3 @@
+#!/bin/sh
+DIR=$(cd "$(dirname "$0")" && pwd)
+exec "$DIR/node_modules/node/bin/node" "$DIR/node_modules/@forge/cli/out/bin/cli.js" "$@"
