@@ -86,7 +86,8 @@ export function assess(all, version = null) {
         const lastPass = passed.map((t) => t.doneAt).sort().at(-1);
         const e = r.edits.filter((x) => x.at > lastPass).sort((a, b) => (a.at < b.at ? 1 : -1))[0];
         const sameDay = e.at.slice(0, 10) === lastPass.slice(0, 10);
-        const when = (iso) => (sameDay ? `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC` : iso.slice(0, 10));
+        const sameMinute = e.at.slice(0, 16) === lastPass.slice(0, 16);
+        const when = (iso) => (sameDay ? `${iso.slice(0, 10)} ${iso.slice(11, sameMinute ? 19 : 16)} UTC` : iso.slice(0, 10));
         extra.detail = `Edited ${when(e.at)}${e.by ? ` by ${e.by.name}` : ''}, after the last pass on ${when(lastPass)}.`;
         extra.related = passed.map((t) => t.key);
       }
