@@ -1,5 +1,8 @@
 // Jira + Confluence access. Everything that talks to Atlassian lives here.
-import api, { route } from '@forge/api';
+import * as forgeApi from '@forge/api';
+
+const api = forgeApi.default?.asUser ? forgeApi.default : forgeApi;
+const { route } = forgeApi.route ? forgeApi : forgeApi.default;
 import { classify } from './engine.js';
 import { SAMPLE, SAMPLE_VERSION, LABEL } from './sample.js';
 
@@ -21,18 +24,25 @@ export async function asActor(actor, fn) {
   try { return await fn(); } finally { ACTOR = prev; }
 }
 
-/** Rovo actions run as the app, so check the person asking can browse the project first. */
-export async function assertCanBrowse(accountId, projectKey) {
+/**
+ * Rovo actions: read Jira as the person asking, so they only ever see what they can already see.
+ * If the platform can't act as the user here, fall back to the app after checking that this user
+ * can browse the project (never trusting LLM-filled inputs for that).
+ */
+export async function asCaller(accountId, projectKey, fn) {
+  try {
+    return await asActor('user', fn);
+  } catch (e) {
+    if (!/asUser|user context|not supported|401|unauthor/i.test(String(e?.message))) throw e;
+  }
   if (!accountId) throw new Error('No user in context.');
-  const proj = await json(await api.asApp().requestJira(route`/rest/api/3/project/${projectKey}`, { headers: { Accept: 'application/json' } }), 'Read project');
-  const res = await api.asApp().requestJira(route`/rest/api/3/permissions/check`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ accountId, projectPermissions: [{ permissions: ['BROWSE_PROJECTS'], projects: [Number(proj.id)] }] }),
-  });
-  const data = await json(res, 'Permission check');
-  const allowed = (data.projectPermissions || []).find((p) => p.permission === 'BROWSE_PROJECTS');
-  if (!allowed || !(allowed.projects || []).includes(Number(proj.id))) throw new Error(`You don't have access to project ${projectKey}.`);
+  const res = await api.asApp().requestJira(
+    route`/rest/api/3/user/permission/search?accountId=${accountId}&permissions=BROWSE_PROJECTS&projectKey=${projectKey}&maxResults=1`,
+    { headers: { Accept: 'application/json' } },
+  );
+  const users = await json(res, 'Permission check');
+  if (!Array.isArray(users) || !users.some((u) => u.accountId === accountId)) throw new Error(`You don't have access to project ${projectKey}.`);
+  return asActor('app', fn);
 }
 
 const user = (u) => (u ? { id: u.accountId, name: u.displayName } : null);

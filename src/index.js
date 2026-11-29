@@ -1,7 +1,10 @@
 // Forge entry points: the Custom UI resolver and the Rovo actions (also exposed over MCP).
-import Resolver from '@forge/resolver';
+import * as resolverPkg from '@forge/resolver';
+
+// Forge bundles CommonJS packages; pick the class whichever way it is exported.
+const Resolver = resolverPkg.default?.default || resolverPkg.default || resolverPkg;
 import { assess, verdict, trace } from './engine.js';
-import { loadProject, listReleases, loadSample, listSpaces, publishPage, asActor, assertCanBrowse } from './jira.js';
+import { loadProject, listReleases, loadSample, listSpaces, publishPage, asCaller } from './jira.js';
 import { reportHtml, reportTitle } from './report.js';
 
 const resolver = new Resolver();
@@ -39,6 +42,7 @@ resolver.define('publish', async ({ payload, context }) => {
 export const handler = resolver.getDefinitions();
 
 // ------------------------------------------------------------------ Rovo actions
+const callerId = (payload, context) => context?.principal?.accountId || context?.accountId || payload?.context?.accountId;
 const keyFrom = (payload, name) => (payload[name] || payload.context?.jira?.[name] || '').toString().trim().toUpperCase();
 
 function brief(a) {
@@ -56,8 +60,7 @@ function brief(a) {
 export async function releaseReadiness(payload, context) {
   const projectKey = keyFrom(payload, 'projectKey');
   if (!projectKey) return 'Tell me which Jira project (its key, like DW) to check.';
-  await assertCanBrowse(context?.principal?.accountId || payload.context?.accountId || context?.accountId, projectKey);
-  return asActor('app', async () => {
+  return asCaller(callerId(payload, context), projectKey, async () => {
     const { assessment, releases } = await overview(projectKey, payload.release);
     return { ...brief(assessment), otherReleases: releases.filter((r) => r !== assessment.version) };
   });
@@ -67,8 +70,7 @@ export async function traceIssue(payload, context) {
   const issueKey = keyFrom(payload, 'issueKey');
   if (!/^[A-Z][A-Z0-9_]+-\d+$/.test(issueKey)) return 'Tell me the issue key to trace, like DW-5.';
   const projectKey = issueKey.split('-')[0];
-  await assertCanBrowse(context?.principal?.accountId || payload.context?.accountId || context?.accountId, projectKey);
-  return asActor('app', async () => trace(await loadProject(projectKey), issueKey) || `I couldn't find ${issueKey}.`);
+  return asCaller(callerId(payload, context), projectKey, async () => trace(await loadProject(projectKey), issueKey) || `I couldn't find ${issueKey}.`);
 }
 
 export async function findGaps(payload, context) {

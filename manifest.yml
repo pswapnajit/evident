@@ -1,12 +1,13 @@
 app:
-  id: ari:cloud:ecosystem::app/REPLACED-BY-FORGE-REGISTER
+  id: ari:cloud:ecosystem::app/9c9892d1-8ab9-4cac-b051-00f5971887c2
   runtime:
     name: nodejs24.x
     architecture: arm64
     memoryMB: 256
   rovo:
     tag: evident
-    description: Audit-ready releases for regulated teams. Traces requirements, tests and risks in Jira.
+    description: Audit-ready releases for regulated teams. Traces requirements,
+      tests and risks in Jira.
     keywords:
       - traceability
       - compliance
@@ -33,7 +34,8 @@ modules:
   rovo:agent:
     - key: evident-auditor
       name: Evident Auditor
-      description: Tells you whether a release is audit-ready and exactly what evidence is missing.
+      description: Tells you whether a release is audit-ready and exactly what
+        evidence is missing.
       icon: resource:main;icon.svg
       prompt: resource:agent;prompt.md
       conversationStarters:
@@ -51,29 +53,26 @@ modules:
       name: Check release readiness
       function: releaseReadiness
       actionVerb: GET
-      description: >
-        Assess whether a Jira release (fix version) is audit-ready. Returns a readiness score, a verdict,
-        totals, blocking findings and review notes for every requirement, test, risk and defect in the release.
-        Use it when the user asks if a release, version or project is ready, compliant, verified or audit-ready.
+      description: "Check if a Jira release is audit-ready. Returns a readiness score, verdict, totals, blocking findings and review notes. Use when asked if a release or project is ready, verified or audit-ready."
       inputs:
         projectKey:
           title: Project key
           type: string
           required: true
-          description: The Jira project key, for example DW. Use the current project if the user is in one.
+          description: The Jira project key, for example DW. Use the current project if
+            the user is in one.
         release:
           title: Release
           type: string
           required: false
-          description: The fix version name, for example "Dosewise 2.4". Leave empty for the next unreleased version.
+          description: The fix version name, for example "Dosewise 2.4". Leave empty for
+            the next unreleased version.
 
     - key: find-gaps
       name: Find evidence gaps
       function: findGaps
       actionVerb: GET
-      description: >
-        List the evidence gaps in a release: requirements without a test, failing or unrun tests, requirements
-        changed after verification, self-verified work, open defects, and risks without a verified control.
+      description: "List evidence gaps in a release - untested requirements, unpassed tests, requirements changed after verification, self-verified work, open defects, risks without a verified control."
       inputs:
         projectKey:
           title: Project key
@@ -89,21 +88,21 @@ modules:
           title: Finding type
           type: string
           required: false
-          description: Optional filter, for example "stale", "verification", "defect", "risk" or "independent".
+          description: Optional filter, for example "stale", "verification", "defect",
+            "risk" or "independent".
 
     - key: trace-issue
       name: Trace an issue
       function: traceIssue
       actionVerb: GET
-      description: >
-        Show the trace chain for one Jira issue: the requirements, tests, risks and defects linked to it,
-        whether it is verified, and any findings that involve it.
+      description: "Show the trace chain for one Jira issue - linked requirements, tests, risks and defects, whether it is verified, and any findings that involve it."
       inputs:
         issueKey:
           title: Issue key
           type: string
           required: true
-          description: The Jira issue key, for example DW-5. Use the current issue if the user is viewing one.
+          description: The Jira issue key, for example DW-5. Use the current issue if the
+            user is viewing one.
 
   rovo:mcp:
     - key: evident-mcp
